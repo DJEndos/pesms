@@ -1,17 +1,11 @@
-/*
- * PESMS frontend — API client
- *
- * IMPORTANT: change API_BASE_URL to your deployed backend URL (Render), e.g.
- *   const API_BASE_URL = "https://pesms-backend.onrender.com/api";
- * For local development it points at localhost:5000.
- */
+
 const API_BASE_URL = (() => {
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') {
     return 'http://localhost:5000/api';
   }
-  // TODO: replace with your live Render backend URL after deployment
-  return 'https://pesms-backend.onrender.com/api';
+
+  return 'https://pesms.onrender.com/api';
 })();
 
 const Session = {
