@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Submissions — PESMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h2>My submissions</h2>
+        <p>Track the status of every project you've submitted.</p>
+      </div>
+      <a href="submit-project.html" class="btn btn-brass">+ Submit new project</a>
+    </div>
+
+    <div class="row g-3 mb-4" id="statsRow"></div>
+
+    <div class="d-flex gap-2 mb-3">
+      <select class="form-select form-select-sm" style="width:200px;" id="statusFilter">
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="under_review">Under review</option>
+        <option value="approved">Approved</option>
+        <option value="needs_revision">Needs revision</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+
+    <div id="submissionsList"></div>
+  </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+  const user = requireAuth(['student']);
+  renderSidebar('dashboard-student.html');
+
+  let allSubmissions = [];
+
+  async function loadSubmissions() {
+    const listEl = document.getElementById('submissionsList');
+    listEl.innerHTML = '<p class="text-muted-soft">Loading…</p>';
+    try {
+      const data = await apiRequest('/submissions');
+      allSubmissions = data.submissions;
+      renderStats(allSubmissions);
+      applyFilter();
+    } catch (err) {
+      listEl.innerHTML = `<p class="text-danger">${err.message}</p>`;
+    }
+  }
+
+  function renderStats(submissions) {
+    const counts = { pending: 0, under_review: 0, approved: 0, needs_revision: 0, rejected: 0 };
+    submissions.forEach((s) => { counts[s.status] = (counts[s.status] || 0) + 1; });
+
+    const statsEl = document.getElementById('statsRow');
+    const cards = [
+      { label: 'Total submissions', value: submissions.length },
+      { label: 'Pending', value: counts.pending },
+      { label: 'Approved', value: counts.approved },
+      { label: 'Needs revision', value: counts.needs_revision },
+    ];
+    statsEl.innerHTML = cards
+      .map(
+        (c) => `<div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-value">${c.value}</div>
+          </div>
+        </div>`
+      )
+      .join('');
+  }
+
+  function applyFilter() {
+    const status = document.getElementById('statusFilter').value;
+    const filtered = status ? allSubmissions.filter((s) => s.status === status) : allSubmissions;
+    renderList(filtered);
+  }
+
+  function renderList(submissions) {
+    const listEl = document.getElementById('submissionsList');
+    if (!submissions.length) {
+      listEl.innerHTML = `
+        <div class="empty-state card-plain">
+          <div class="icon">📭</div>
+          <p class="mb-1"><strong>No submissions yet</strong></p>
+          <p class="mb-3">Upload your project document to get started.</p>
+          <a href="submit-project.html" class="btn btn-navy btn-sm">Submit your project</a>
+        </div>`;
+      return;
+    }
+
+    listEl.innerHTML = submissions
+      .map(
+        (s) => `
+        <a href="submission-detail.html?id=${s._id}" class="ticket status-${s.status}" style="color:inherit;">
+          <div>
+            <p class="ticket-title">${escapeHtml(s.title)}</p>
+            <p class="ticket-meta">Submitted ${formatDate(s.createdAt)} · v${s.version} · <span class="ticket-id">${s._id.slice(-8)}</span></p>
+          </div>
+          <span class="stamp stamp-${s.status}">${statusLabel(s.status)}</span>
+        </a>`
+      )
+      .join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  document.getElementById('statusFilter').addEventListener('change', applyFilter);
+  loadSubmissions();
+</script>
+</body>
+</html>
